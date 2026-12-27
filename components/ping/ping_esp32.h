@@ -50,6 +50,8 @@ class PingSensorESP32 : public PingSensor {
     err = esp_ping_new_session(&ping_config, &cbs, &ping);
     if (err != ESP_OK) {
       ESP_LOGE(TAG, "esp_ping_new_session: %s", esp_err_to_name(err));
+      /* no session was created: `ping` may still point to a previous, already freed one */
+      return;
     }
     err = esp_ping_start(ping);
     if (err != ESP_OK) {
