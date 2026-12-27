@@ -16,6 +16,8 @@
 
 #pragma once
 
+#include <atomic>
+
 #include "esphome/components/sensor/sensor.h"
 
 namespace esphome {
@@ -27,6 +29,15 @@ class PingSensor : public sensor::Sensor, public PollingComponent {
 
   /* the sensor must be started after connecting WiFi */
   float get_setup_priority() const override { return esphome::setup_priority::AFTER_WIFI; }
+
+  /* publish from the main loop: the end-of-session callbacks run in another
+   * context (the ping task on ESP32, an SDK timer on ESP8266) */
+  void loop() override {
+    if (this->result_ready_) {
+      this->result_ready_ = false;
+      this->publish_();
+    }
+  }
 
   void set_n_packet(uint32_t n) { n_packet = n; }
   void set_target(const std::string address) { target = address; }
@@ -44,12 +55,22 @@ class PingSensor : public sensor::Sensor, public PollingComponent {
   int timeout = 1000;
   int n_packet = 13;
   float latest_loss = -1;
+  std::atomic<bool> result_ready_{false};
   std::string target = "8.8.8.8";
   sensor::Sensor *packet_loss_sensor_{nullptr};
   sensor::Sensor *latency_sensor_{nullptr};
 
   void set_latest_loss(float f) { latest_loss = f; }
   void set_latest_latency(int i) { latest_latency = i; }
+
+  void publish_() {
+    if (this->packet_loss_sensor_ != nullptr) {
+      this->packet_loss_sensor_->publish_state(this->latest_loss);
+    }
+    if (this->latency_sensor_ != nullptr) {
+      this->latency_sensor_->publish_state((float) this->latest_latency / 1000);
+    }
+  }
 };
 
 }  // namespace ping
