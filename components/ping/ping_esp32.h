@@ -34,19 +34,8 @@ class PingSensorESP32 : public PingSensor {
   void setup() override { init_ping(); }
 
   void update() override {
-    float loss;
-    int latency_ms;
     esp_err_t err = ESP_FAIL;
 
-    loss = this->get_latest_loss();
-    latency_ms = this->get_latest_latency();
-
-    if (loss >= 0 && this->packet_loss_sensor_ != nullptr) {
-      packet_loss_sensor_->publish_state(loss);
-    }
-    if (latency_ms >= 0 && this->latency_sensor_ != nullptr) {
-      latency_sensor_->publish_state((float) latency_ms / 1000);
-    }
     err = esp_ping_new_session(&ping_config, &cbs, &ping);
     if (err != ESP_OK) {
       ESP_LOGE(TAG, "esp_ping_new_session: %s", esp_err_to_name(err));
@@ -113,6 +102,7 @@ class PingSensorESP32 : public PingSensor {
 
     this->set_latest_loss(loss);
     this->set_latest_latency(mean);
+    this->result_ready_ = true;
     this->reset();
     esp_ping_delete_session(hdl);
   }

@@ -57,6 +57,7 @@ class PingSensorESP8266 : public PingSensor {
 
       this->set_latest_loss(loss * 100);
       this->set_latest_latency(mean);
+      this->result_ready_ = true;
 
       ESP_LOGD(TAG, "packet loss: %0.1f %% latency: %d ms", loss * 100, mean);
       this->reset();
@@ -66,18 +67,6 @@ class PingSensorESP8266 : public PingSensor {
   }
 
   void update() override {
-    float loss;
-    int latency_ms;
-
-    loss = this->get_latest_loss();
-    latency_ms = this->get_latest_latency();
-
-    if (loss >= 0 && this->packet_loss_sensor_ != nullptr) {
-      packet_loss_sensor_->publish_state(loss);
-    }
-    if (latency_ms >= 0 && this->latency_sensor_ != nullptr) {
-      latency_sensor_->publish_state((float) latency_ms / 1000);
-    }
     ping.begin(target.c_str(), n_packet, timeout);
   }
 
